@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+.next/
+*.tsbuildinfo
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+
+# Database dumps and local data
+*.dump
+*.sql.gz
+/data/
+
+# Logs
+logs/
+*.log
+
+# Editor, OS and local tool settings
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
