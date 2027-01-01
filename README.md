@@ -27,22 +27,34 @@ The system must keep this correct when many people try to book at the same momen
 
 ## Tech stack
 
-**In use:** NestJS, TypeScript, pnpm workspaces, Vitest
+**In use:** NestJS, TypeScript, PostgreSQL, Redis, Docker Compose, pnpm workspaces, Vitest
 
-**Planned:** PostgreSQL, Redis, BullMQ, Next.js, RabbitMQ, Docker
+**Planned:** BullMQ, Next.js, RabbitMQ
 
 ## Run it locally
 
-You need Node.js 24 and pnpm 11.
+You need Node.js 24, pnpm 11 and Docker with Compose.
 
 ```bash
+cp .env.example .env
+docker compose up -d --wait
 pnpm install
 pnpm dev
 ```
 
-The API runs at http://localhost:4000.
+- API: http://localhost:4000
+- Health check: http://localhost:4000/health, which returns 503 if PostgreSQL or Redis is down
+
+PostgreSQL uses port 54322 and Redis uses port 63790, on your own machine only. Change them in `.env` if they are taken.
+
+```bash
+docker compose down      # stop, and keep the data
+docker compose down -v   # stop, and delete the data
+```
 
 ## Checks
+
+`pnpm test:e2e` needs PostgreSQL and Redis to be running.
 
 ```bash
 pnpm lint
