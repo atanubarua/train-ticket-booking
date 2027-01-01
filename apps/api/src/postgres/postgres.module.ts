@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import pg from 'pg';
+import { getPort } from '../config/get-port.js';
 
 export const POSTGRES_POOL = Symbol('POSTGRES_POOL');
 
@@ -20,7 +21,7 @@ export const POSTGRES_POOL = Symbol('POSTGRES_POOL');
         const logger = new Logger('Postgres');
         const pool = new pg.Pool({
           host: config.getOrThrow<string>('POSTGRES_HOST'),
-          port: Number(config.getOrThrow<string>('POSTGRES_PORT')),
+          port: getPort(config, 'POSTGRES_PORT'),
           user: config.getOrThrow<string>('POSTGRES_USER'),
           password: config.getOrThrow<string>('POSTGRES_PASSWORD'),
           database: config.getOrThrow<string>('POSTGRES_DB'),
