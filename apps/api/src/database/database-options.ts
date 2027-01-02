@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { PostgresDataSourceOptions } from 'typeorm/driver/postgres/PostgresDataSourceOptions.js';
 import type { Env } from '../config/env.js';
 import { migrations } from './migrations/index.js';
+import { SnakeCaseNamingStrategy } from './naming-strategy.js';
 
 const logger = new Logger('Postgres');
 
@@ -18,6 +19,7 @@ export function databaseOptions(env: Env): PostgresDataSourceOptions {
     // By default TypeORM hides the loss of an idle connection.
     poolErrorHandler: (error: Error) => logger.warn(error.message),
     migrations,
+    namingStrategy: new SnakeCaseNamingStrategy(),
     // TypeORM would drop every rule written in raw SQL, so it never changes
     // the schema by itself. All changes are hand-written migrations.
     synchronize: false,

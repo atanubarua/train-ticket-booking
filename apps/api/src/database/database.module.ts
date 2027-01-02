@@ -13,7 +13,10 @@ export const POSTGRES_POOL = Symbol('POSTGRES_POOL');
   imports: [
     TypeOrmModule.forRootAsync({
       inject: [Env],
-      useFactory: databaseOptions,
+      useFactory: (env: Env) => ({
+        ...databaseOptions(env),
+        autoLoadEntities: true,
+      }),
     }),
   ],
   providers: [

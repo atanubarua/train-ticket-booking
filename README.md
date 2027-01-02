@@ -60,6 +60,16 @@ docker compose down -v   # stop, and delete the data
 
 The API checks every setting when it starts, and stops with a list of problems if one is missing or not valid. Booking rules are settings too: `BOOKING_WINDOW_DAYS`, `SEAT_LIMIT` and `HOLD_MINUTES`. See `.env.example`.
 
+## Accounts
+
+- An access token works for 15 minutes. Send it as `Authorization: Bearer <token>`
+- A refresh token works once and returns a new one. If an old one is used again, the whole session ends
+- A session lasts for 30 days, then the user logs in again
+- Passwords are hashed with Argon2id, and refresh tokens are stored only as hashes
+- Login allows 5 attempts for one account and 30 in total from one IP address, every 15 minutes
+
+Behind a proxy, set `TRUSTED_PROXIES` to the number of proxies, or all users share one IP address.
+
 ## Errors
 
 Every error except `/health` has the same format. `details` is only there when a field is not valid.

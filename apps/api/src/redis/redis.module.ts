@@ -21,6 +21,7 @@ export const REDIS_CLIENT = Symbol('REDIS_CLIENT');
         const redis = new Redis({
           host: env.REDIS_HOST,
           port: env.REDIS_PORT,
+          db: env.REDIS_DB,
           connectTimeout: 2000,
           commandTimeout: 2000,
           // Drops a connection that stops answering, so the client can reconnect.

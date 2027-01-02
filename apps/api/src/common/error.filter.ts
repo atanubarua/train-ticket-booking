@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { AppError, type ErrorResponse } from './app-error.js';
+import { TooManyRequests } from './rate-limiter.js';
 import { currentRequestId } from './request-context.js';
 
 @Catch()
@@ -26,6 +27,9 @@ export class ErrorFilter implements ExceptionFilter {
     if (response.headersSent) {
       response.end();
       return;
+    }
+    if (error instanceof TooManyRequests) {
+      response.setHeader('retry-after', error.retryAfterSeconds);
     }
     response.status(status).json({
       code: body.code,
