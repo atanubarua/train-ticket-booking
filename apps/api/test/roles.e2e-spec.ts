@@ -9,6 +9,7 @@ import { createApp } from './support/create-app.js';
 const PUBLIC = [
   'GET /health',
   'GET /stations',
+  'GET /trips',
   'POST /auth/login',
   'POST /auth/logout',
   'POST /auth/refresh',
