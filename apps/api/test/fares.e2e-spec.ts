@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 import { createApp } from './support/create-app.js';
 import { createRailwayWithTrips } from './support/railway.js';
+import { reserve } from './support/reservations.js';
 import { signIn, type TestUser } from './support/users.js';
 
 const chair = { seatClass: 'shovan_chair', fullFarePaisa: 34_500 };
@@ -49,18 +50,20 @@ describe('Fares (e2e)', () => {
 
   it('does not change the price of a seat that is already sold', async () => {
     const db = app.get(DataSource);
-    const [sold] = await db.query(
-      `INSERT INTO seat_reservations
-         (trip_id, seat_id, from_seq, to_seq, status, fare_paisa)
-       VALUES ($2, $1, 1, 2, 'confirmed', 34500) RETURNING id`,
-      [railway.train.coaches[0].seats[0].id, railway.trips[0].id],
-    );
+    const seatId = railway.train.coaches[0].seats[0].id;
+    await reserve(app, {
+      tripId: railway.trips[0].id,
+      seatId,
+      from: 1,
+      to: 2,
+      farePaisa: 34_500,
+    });
     await admin
       .send('put', path, { fares: [{ ...chair, fullFarePaisa: 50_000 }] })
       .expect(200);
     const [{ fare_paisa }] = await db.query(
-      'SELECT fare_paisa FROM seat_reservations WHERE id = $1',
-      [sold.id],
+      'SELECT fare_paisa FROM seat_reservations WHERE seat_id = $1',
+      [seatId],
     );
     expect(fare_paisa).toBe(34_500);
   });

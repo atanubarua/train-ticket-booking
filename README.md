@@ -69,6 +69,14 @@ A trip is one train on one day. The API creates the trips of the booking window 
 
 Each trip has its own copy of the stops and times. Changes to a train or a route only reach trips that do not exist yet.
 
+## Seat holds
+
+`POST /bookings` holds 1 to 4 seats for 10 minutes while the passenger pays. It holds all of them or none, and returns 409 if one is taken.
+
+- Holds are kept only in PostgreSQL. A database rule makes it impossible to save two active journeys that overlap on one seat, whatever the code does
+- People who want the same seat wait in a short queue, so a busy seat gives quick answers and no deadlocks
+- A hold that is overdue counts as free at once, and the next booking ends it
+
 ## Accounts
 
 - An access token works for 15 minutes. Send it as `Authorization: Bearer <token>`
