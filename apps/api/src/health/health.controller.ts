@@ -6,7 +6,7 @@ import {
 } from '@nestjs/terminus';
 import { Redis } from 'ioredis';
 import pg from 'pg';
-import { POSTGRES_POOL } from '../postgres/postgres.module.js';
+import { POSTGRES_POOL } from '../database/database.module.js';
 import { REDIS_CLIENT } from '../redis/redis.module.js';
 
 const POSTGRES_PING = { text: 'SELECT 1', query_timeout: 2000 };

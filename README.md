@@ -27,7 +27,7 @@ The system must keep this correct when many people try to book at the same momen
 
 ## Tech stack
 
-**In use:** NestJS, TypeScript, PostgreSQL, Redis, Docker Compose, pnpm workspaces, Vitest
+**In use:** NestJS, TypeScript, PostgreSQL, TypeORM, Redis, Docker Compose, pnpm workspaces, Vitest
 
 **Planned:** BullMQ, Next.js, RabbitMQ
 
@@ -39,6 +39,7 @@ You need Node.js 24, pnpm 11 and Docker with Compose.
 cp .env.example .env
 docker compose up -d --wait
 pnpm install
+pnpm db:migrate
 pnpm dev
 ```
 
@@ -52,9 +53,20 @@ docker compose down      # stop, and keep the data
 docker compose down -v   # stop, and delete the data
 ```
 
+## Database changes
+
+```bash
+pnpm db:create src/database/migrations/add-something   # new empty migration
+pnpm db:migrate                                        # run new migrations
+pnpm db:undo                                           # undo the last one
+pnpm db:reset                                          # delete all data and run everything again
+```
+
+Migrations are written by hand, and each new one is added to `migrations/index.ts`. Do not use TypeORM's `migration:generate` or `synchronize`: they remove rules written in raw SQL, such as the one that stops double booking.
+
 ## Checks
 
-`pnpm test:e2e` needs PostgreSQL and Redis to be running.
+`pnpm test:e2e` needs PostgreSQL and Redis to be running. It creates its own database, named after `POSTGRES_DB` with `_test` added, and deletes everything in it on each run.
 
 ```bash
 pnpm lint
