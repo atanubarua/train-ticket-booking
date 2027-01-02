@@ -3,3 +3,5 @@ packages:
   - packages/*
 allowBuilds:
   '@scarf/scarf': false
+  # Optional speed-up for BullMQ. It works without it.
+  msgpackr-extract: false
