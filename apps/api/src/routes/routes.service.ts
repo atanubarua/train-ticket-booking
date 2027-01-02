@@ -73,7 +73,11 @@ export class RoutesService {
   async remove(id: number): Promise<void> {
     const { affected } = await this.routes.delete(id).catch((error) => {
       if (!isForeignKeyViolation(error)) throw error;
-      throw new AppError(409, 'ROUTE_IN_USE', 'A train uses this route');
+      throw new AppError(
+        409,
+        'ROUTE_IN_USE',
+        'A train or a trip uses this route',
+      );
     });
     if (!affected) throw routeNotFound();
   }

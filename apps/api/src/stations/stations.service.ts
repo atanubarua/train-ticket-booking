@@ -36,7 +36,11 @@ export class StationsService {
   async remove(id: number): Promise<void> {
     const { affected } = await this.stations.delete(id).catch((error) => {
       if (!isForeignKeyViolation(error)) throw error;
-      throw new AppError(409, 'STATION_IN_USE', 'A route uses this station');
+      throw new AppError(
+        409,
+        'STATION_IN_USE',
+        'A route or a trip uses this station',
+      );
     });
     if (!affected) throw stationNotFound();
   }

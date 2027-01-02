@@ -1,12 +1,12 @@
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { AppModule } from './app.module.js';
 import { AppLogger } from './common/app-logger.js';
 import { Env } from './config/env.js';
 import { configureApp } from './configure-app.js';
+import { ServerModule } from './server.module.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(ServerModule, {
     logger: new AppLogger(),
   });
   app.enableShutdownHooks();

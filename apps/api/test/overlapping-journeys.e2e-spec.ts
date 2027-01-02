@@ -1,14 +1,14 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 import { createApp } from './support/create-app.js';
-import { createRailway } from './support/railway.js';
+import { createRailwayWithTrips } from './support/railway.js';
 
 // Stops on the sample route, in order.
 const DHAKA = 1;
-const BHAIRAB_BAZAR = 4;
-const CUMILLA = 7;
-const FENI = 9;
-const CHATTOGRAM = 11;
+const BHAIRAB_BAZAR = 2;
+const CUMILLA = 3;
+const FENI = 4;
+const CHATTOGRAM = 5;
 
 const OVERLAP = { code: '23P01', constraint: 'no_overlapping_journeys' };
 
@@ -16,11 +16,14 @@ describe('Overlapping journeys (e2e)', () => {
   let app: NestExpressApplication;
   let db: DataSource;
   let seats: { id: number }[];
+  let trips: { id: number }[];
 
   beforeAll(async () => {
     app = await createApp();
     db = app.get(DataSource);
-    seats = (await createRailway(app)).train.coaches[0].seats;
+    const railway = await createRailwayWithTrips(app);
+    seats = railway.train.coaches[0].seats;
+    trips = railway.trips;
   });
   beforeEach(() => db.query('TRUNCATE seat_reservations'));
   afterAll(() => app.close());
@@ -28,12 +31,12 @@ describe('Overlapping journeys (e2e)', () => {
   const reserve = (
     from: number,
     to: number,
-    { status = 'confirmed', trip = 1, seat = 0 } = {},
+    { status = 'confirmed', trip = 0, seat = 0 } = {},
   ) =>
     db.query(
       `INSERT INTO seat_reservations (trip_id, seat_id, from_seq, to_seq, status, fare_paisa)
        VALUES ($1, $2, $3, $4, $5, 100)`,
-      [trip, seats[seat].id, from, to, status],
+      [trips[trip].id, seats[seat].id, from, to, status],
     );
 
   it('lets two journeys share a seat when one starts where the other ends', async () => {
@@ -78,7 +81,7 @@ describe('Overlapping journeys (e2e)', () => {
   it('treats other seats and other trips separately', async () => {
     await reserve(DHAKA, CHATTOGRAM);
     await reserve(DHAKA, CHATTOGRAM, { seat: 1 });
-    await reserve(DHAKA, CHATTOGRAM, { trip: 2 });
+    await reserve(DHAKA, CHATTOGRAM, { trip: 1 });
   });
 
   it.each([
@@ -88,6 +91,13 @@ describe('Overlapping journeys (e2e)', () => {
     await expect(reserve(from, to)).rejects.toMatchObject({
       code: '23514',
       constraint: 'journey_goes_forward',
+    });
+  });
+
+  it('rejects a stop that the trip does not have', async () => {
+    await expect(reserve(DHAKA, CHATTOGRAM + 1)).rejects.toMatchObject({
+      code: '23503',
+      constraint: 'journey_ends_at_stop',
     });
   });
 

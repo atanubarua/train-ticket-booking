@@ -61,7 +61,13 @@ docker compose down -v   # stop, and delete the data
 
 ## Settings
 
-The API checks every setting when it starts, and stops with a list of problems if one is missing or not valid. Booking rules are settings too: `BOOKING_WINDOW_DAYS`, `SEAT_LIMIT` and `HOLD_MINUTES`. See `.env.example`.
+The API checks every setting when it starts, and stops with a list of problems if one is missing or not valid. Booking rules are settings too: `BOOKING_WINDOW_DAYS`, `SALE_OPENS_EAST`, `SALE_OPENS_WEST`, `SEAT_LIMIT` and `HOLD_MINUTES`. See `.env.example`.
+
+## Trips
+
+A trip is one train on one day. The API creates the trips of the booking window when it starts, and checks every hour for missing ones, so a new day is ready just after midnight in `Asia/Dhaka`. It skips the train's weekly off day. This is safe to run on many instances at once.
+
+Each trip has its own copy of the stops and times. Changes to a train or a route only reach trips that do not exist yet.
 
 ## Accounts
 
