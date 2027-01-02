@@ -1,5 +1,7 @@
 # Train Ticket Booking
 
+[![Checks](https://github.com/atanubarua/train-ticket-booking/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/atanubarua/train-ticket-booking/actions/workflows/checks.yml)
+
 A train ticket booking system for routes in Bangladesh, built with NestJS and TypeScript.
 
 > **Status:** early development. The project structure is in place, and booking features are not built yet.
@@ -90,10 +92,13 @@ Migrations are written by hand, and each new one is added to `migrations/index.t
 
 ```bash
 pnpm lint
+pnpm typecheck
 pnpm test
 pnpm test:e2e
 pnpm build
 ```
+
+GitHub Actions runs all of these on every pull request and on every push to `main`.
 
 ## Structure
 
