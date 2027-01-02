@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -12,7 +12,7 @@ import {
 import { StationResponse } from '../stations/stations.dto.js';
 import { SEAT_CLASSES, type SeatClass } from '../trains/train.entity.js';
 
-export class SearchTripsDto {
+export class JourneyDto {
   /** ID of the station where the passenger gets on. */
   @Type(() => Number)
   @IsInt()
@@ -26,7 +26,9 @@ export class SearchTripsDto {
   @Min(1)
   @Max(2 ** 31 - 1)
   to: number;
+}
 
+export class SearchTripsDto extends JourneyDto {
   /**
    * The day the train leaves the "from" station, in Asia/Dhaka. A night train
    * may have started the day before.
@@ -41,6 +43,8 @@ export class SearchTripsDto {
   @IsIn(SEAT_CLASSES)
   seatClass?: SeatClass;
 }
+
+export class SeatMapDto extends OmitType(SearchTripsDto, ['date']) {}
 
 export class TripTrainResponse {
   number: number;
@@ -69,4 +73,22 @@ export class TripResponse {
   /** Seats cannot be booked before this. @example "2027-01-25T14:00:00+06:00" */
   saleOpensAt: string;
   classes: TripClassResponse[];
+}
+
+export class SeatMapSeatResponse {
+  /** Use this to book the seat. */
+  id: number;
+  number: number;
+  /** True if nobody has the seat on any part of the journey. */
+  free: boolean;
+}
+
+export class SeatMapCoachResponse {
+  /** @example "KA" */
+  code: string;
+  @ApiProperty({ enum: SEAT_CLASSES })
+  seatClass: SeatClass;
+  /** Sample fare for one seat on this journey, in paisa. */
+  farePaisa: number;
+  seats: SeatMapSeatResponse[];
 }
