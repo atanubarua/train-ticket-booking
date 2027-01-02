@@ -30,6 +30,9 @@ class SampleController {
   @Get('crash') crash() {
     throw new Error('password is hunter2');
   }
+  @Get('library') library() {
+    throw Object.assign(new Error('hunter2 was refused'), { status: 401 });
+  }
   @Get('taken') taken() {
     throw new AppError(409, 'SEAT_TAKEN', 'The seat was just taken');
   }
@@ -96,11 +99,14 @@ describe('Every endpoint (e2e)', () => {
     expect(body.code).toBe('PAYLOAD_TOO_LARGE');
   });
 
-  it('hides an unexpected error from the response, but logs it', async () => {
-    const { body, text } = await http().get('/sample/crash').expect(500);
+  it.each([
+    ['an unexpected error', 'crash', 'password is hunter2'],
+    ['an error from a library', 'library', 'hunter2 was refused'],
+  ])('hides %s from the response, but logs it', async (_name, path, reason) => {
+    const { body, text } = await http().get(`/sample/${path}`).expect(500);
     expect(body).toMatchObject({ code: 'INTERNAL_ERROR' });
     expect(text).not.toContain('hunter2');
-    expect(logs.join('\n')).toContain('Error: password is hunter2');
+    expect(logs.join('\n')).toContain(`Error: ${reason}`);
   });
 
   it('keeps the code of an expected error', async () => {

@@ -60,14 +60,19 @@ export class ErrorFilter implements ExceptionFilter {
   }
 }
 
-/** Finds a 4xx status on errors from Nest and from Express body parsing. */
+/**
+ * Finds a 4xx status on errors from Nest and from Express body parsing.
+ * Other libraries also put a status on their errors, so `expose` must be true.
+ */
 function clientErrorStatus(error: unknown): number | undefined {
-  const status =
-    error instanceof HttpException
-      ? error.getStatus()
-      : (error as { status?: unknown } | null)?.status;
-  return typeof status === 'number' && status >= 400 && status < 500
-    ? status
+  const { status, expose } = (error ?? {}) as {
+    status?: unknown;
+    expose?: unknown;
+  };
+  const code =
+    error instanceof HttpException ? error.getStatus() : expose && status;
+  return typeof code === 'number' && code >= 400 && code < 500
+    ? code
     : undefined;
 }
 
