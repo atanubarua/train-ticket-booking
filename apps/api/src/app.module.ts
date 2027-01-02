@@ -8,6 +8,7 @@ import { PassengersModule } from './passengers/passengers.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { RoutesModule } from './routes/routes.module.js';
 import { StationsModule } from './stations/stations.module.js';
+import { TrainsModule } from './trains/trains.module.js';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { StationsModule } from './stations/stations.module.js';
     PassengersModule,
     StationsModule,
     RoutesModule,
+    TrainsModule,
   ],
 })
 export class AppModule {}

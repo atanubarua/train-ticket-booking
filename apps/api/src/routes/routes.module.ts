@@ -8,5 +8,6 @@ import { RoutesService } from './routes.service.js';
   imports: [TypeOrmModule.forFeature([Route, RouteStop])],
   controllers: [AdminRoutesController],
   providers: [RoutesService],
+  exports: [RoutesService],
 })
 export class RoutesModule {}
