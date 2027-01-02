@@ -1,8 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
+import { BookingsService } from '../bookings/bookings.service.js';
 import { AppError } from '../common/app-error.js';
 import { isUniqueViolation } from '../database/errors.js';
-import { CURRENCY, PaymentProvider } from './payment-provider.js';
+import {
+  CURRENCY,
+  PaymentProvider,
+  type PaymentResult,
+} from './payment-provider.js';
 import type { PaymentResponse, PaymentStatus } from './payments.dto.js';
 
 interface PaymentRow {
@@ -14,6 +19,9 @@ interface PaymentRow {
   checkout_url: string | null;
 }
 
+/** How many payments the clean-up checks in one run. */
+const CHECK_BATCH = 100;
+
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
@@ -21,6 +29,7 @@ export class PaymentsService {
   constructor(
     private readonly db: DataSource,
     private readonly provider: PaymentProvider,
+    private readonly bookings: BookingsService,
   ) {}
 
   /**
@@ -50,6 +59,119 @@ export class PaymentsService {
       currency: payment.currency,
       checkoutUrl,
     };
+  }
+
+  /**
+   * Uses a result from the provider. The same result can come many times, and
+   * only the first one counts.
+   */
+  async handle(result: PaymentResult): Promise<void> {
+    const status = await this.db.transaction((manager) =>
+      this.apply(manager, result),
+    );
+    if (status === 'refund_due') await this.refund(result.paymentId);
+  }
+
+  /**
+   * Asks for results that never arrived, and tries failed refunds again. Open
+   * payments are asked about every minute at first, and then less often.
+   */
+  async checkOpen(): Promise<void> {
+    // Setting the time first keeps other app instances away from these.
+    const [open] = await this.db.query<[Pick<PaymentRow, 'id' | 'status'>[]]>(
+      `UPDATE payments SET checked_at = now()
+       WHERE id IN (
+         SELECT id FROM payments
+         WHERE status IN ('pending', 'refund_due')
+           AND checked_at <= now() - interval '1 minute'
+           AND (status = 'refund_due'
+             OR checked_at <= now() - (now() - created_at) / 10)
+         ORDER BY checked_at
+         LIMIT $1
+         FOR UPDATE SKIP LOCKED
+       )
+       RETURNING id, status`,
+      [CHECK_BATCH],
+    );
+    for (const { id, status } of open) {
+      try {
+        if (status === 'refund_due') {
+          await this.refund(id);
+        } else {
+          const result = await this.provider.getResult(id);
+          // Null if the provider never got it. A new request opens it again.
+          if (result) await this.handle(result);
+        }
+      } catch (error) {
+        this.logger.error(`Could not check payment ${id}`, error);
+      }
+    }
+  }
+
+  private async apply(
+    manager: EntityManager,
+    { paymentId, status, amountPaisa, currency }: PaymentResult,
+  ): Promise<PaymentStatus> {
+    // The booking is always locked before the payment, as in "save".
+    await manager.query(
+      `SELECT FROM bookings
+       WHERE id = (SELECT booking_id FROM payments WHERE id = $1)
+       FOR UPDATE`,
+      [paymentId],
+    );
+    const [payment] = await manager.query<PaymentRow[]>(
+      'SELECT * FROM payments WHERE id = $1',
+      [paymentId],
+    );
+    if (!payment) {
+      throw new AppError(
+        404,
+        'PAYMENT_NOT_FOUND',
+        'This payment does not exist',
+      );
+    }
+    if (amountPaisa !== payment.amount_paisa || currency !== payment.currency) {
+      this.logger.error(
+        `Payment ${paymentId} has the wrong amount: ${amountPaisa} ${currency}`,
+      );
+      throw new AppError(
+        422,
+        'WRONG_AMOUNT',
+        'The amount or currency is not the one of this payment',
+      );
+    }
+
+    let next: PaymentStatus;
+    if (payment.status === 'pending' && status !== 'pending') {
+      const lost =
+        status === 'succeeded' &&
+        !(await this.bookings.confirm(manager, payment.booking_id));
+      next = lost ? 'refund_due' : status;
+    } else if (payment.status === 'failed' && status === 'succeeded') {
+      // The provider changed its mind. The passenger may have paid again.
+      next = 'refund_due';
+    } else {
+      return payment.status;
+    }
+    await manager.query('UPDATE payments SET status = $2 WHERE id = $1', [
+      paymentId,
+      next,
+    ]);
+    return next;
+  }
+
+  /** If this fails, the payment stays "refund_due" and the clean-up retries. */
+  private async refund(id: string): Promise<void> {
+    try {
+      await this.provider.refund(id);
+      await this.db.query(
+        `UPDATE payments SET status = 'refunded'
+         WHERE id = $1 AND status = 'refund_due'`,
+        [id],
+      );
+    } catch (error) {
+      this.logger.error(`Could not refund payment ${id}`, error);
+    }
   }
 
   private async save(

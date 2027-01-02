@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { IncomingHttpHeaders } from 'node:http';
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AppError } from '../../common/app-error.js';
@@ -69,10 +70,10 @@ export class FakePaymentProvider
 
   readCallback(
     body: Buffer,
-    signature: string | undefined,
+    headers: IncomingHttpHeaders,
   ): PaymentResult | null {
     const expected = Buffer.from(this.sign(body));
-    const actual = Buffer.from(signature ?? '');
+    const actual = Buffer.from(String(headers[SIGNATURE_HEADER]));
     if (
       actual.length !== expected.length ||
       !timingSafeEqual(actual, expected)

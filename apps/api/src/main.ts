@@ -8,6 +8,8 @@ import { ServerModule } from './server.module.js';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(ServerModule, {
     logger: new AppLogger(),
+    // Needed to check the signature of payment results.
+    rawBody: true,
   });
   app.enableShutdownHooks();
   configureApp(app);

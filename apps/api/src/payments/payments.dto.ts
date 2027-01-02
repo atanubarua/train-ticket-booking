@@ -1,6 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-export const PAYMENT_STATUSES = ['pending', 'succeeded', 'failed'] as const;
+/** "refund_due" means that the seats were lost and the money is on its way. */
+export const PAYMENT_STATUSES = [
+  'pending',
+  'succeeded',
+  'failed',
+  'refund_due',
+  'refunded',
+] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export class PaymentResponse {

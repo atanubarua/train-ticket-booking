@@ -17,6 +17,7 @@ const PUBLIC = [
   'POST /auth/refresh',
   'POST /auth/sign-up',
   'POST /fake-provider/payments/{id}',
+  'POST /payments/callback',
 ];
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
@@ -62,8 +63,9 @@ describe('Roles (e2e)', () => {
     for (const [path, operations] of Object.entries<object>(body.paths)) {
       for (const method of METHODS.filter((name) => name in operations)) {
         const url = path.replace(/{\w+}/g, '1');
-        const { status } = await http()[method](url);
-        if (status !== 401) open.push(`${method.toUpperCase()} ${path}`);
+        const { body: error } = await http()[method](url);
+        if (error.code !== 'NOT_SIGNED_IN')
+          open.push(`${method.toUpperCase()} ${path}`);
       }
     }
     expect(open.sort()).toEqual(PUBLIC);
