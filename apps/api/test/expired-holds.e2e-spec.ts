@@ -54,7 +54,7 @@ describe('Expired holds (e2e)', () => {
 
   const makeOverdue = () =>
     db.query(
-      `UPDATE bookings SET hold_expires_at = now() - interval '1 second'`,
+      `UPDATE bookings SET hold_expires_at = now() - interval '1 minute'`,
     );
   /** The status of a booking, followed by the status of each seat. */
   const statuses = async (id: string) => {
