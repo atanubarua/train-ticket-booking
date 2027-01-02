@@ -167,11 +167,11 @@ describe('Auth (e2e)', () => {
     it('works once when it is used twice at the same moment', async () => {
       const { refreshToken } = await signUp();
       const results = await Promise.all(
-        [1, 2].map(() => refresh(refreshToken)),
+        Array.from({ length: 8 }, () => refresh(refreshToken)),
       );
-      expect(results.map(({ status }) => status).sort((a, b) => a - b)).toEqual(
-        [200, 401],
-      );
+      const statuses = results.map(({ status }) => status);
+      expect(statuses.filter((status) => status === 200)).toHaveLength(1);
+      expect(statuses.filter((status) => status === 401)).toHaveLength(7);
     });
 
     it('is refused after the session expires', async () => {

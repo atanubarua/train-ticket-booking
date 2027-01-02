@@ -92,16 +92,18 @@ export class AuthService {
     const { sessionId, tokenHash } = readRefreshToken(refreshToken);
     const next = createRefreshToken(sessionId);
     // One statement, so the same token cannot be used twice at the same moment.
-    const { affected } = await this.sessions.update(
-      { id: sessionId, tokenHash, expiresAt: MoreThan(new Date()) },
-      { tokenHash: next.tokenHash },
-    );
-    if (!affected) {
+    const { raw } = await this.sessions
+      .createQueryBuilder()
+      .update({ tokenHash: next.tokenHash })
+      .where({ id: sessionId, tokenHash, expiresAt: MoreThan(new Date()) })
+      .returning('user_id')
+      .execute();
+    const [session] = raw as { user_id: string }[];
+    if (!session) {
       await this.sessions.delete({ id: sessionId });
       throw sessionEnded();
     }
-    const { userId } = await this.sessions.findOneByOrFail({ id: sessionId });
-    return this.tokens(userId, next.token);
+    return this.tokens(session.user_id, next.token);
   }
 
   /** Does nothing if the session has already ended. */
