@@ -8,6 +8,13 @@ export const isUniqueViolation = (error: unknown, constraint: string) =>
 export const isForeignKeyViolation = (error: unknown) =>
   isViolation(error, '23503');
 
+/** True if the seat is already sold or held on a part of the journey. */
+export const isOverlap = (error: unknown) =>
+  isViolation(error, '23P01', 'no_overlapping_journeys');
+
+/** True if PostgreSQL stopped this transaction to end a deadlock. */
+export const isDeadlock = (error: unknown) => isViolation(error, '40P01');
+
 function isViolation(error: unknown, code: string, constraint?: string) {
   if (!(error instanceof QueryFailedError)) return false;
   const cause = error.driverError as { code?: string; constraint?: string };

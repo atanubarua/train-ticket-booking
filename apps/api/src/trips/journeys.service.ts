@@ -31,7 +31,8 @@ interface SearchRow {
 }
 
 /**
- * SQL that is true if the seat is sold or held on any part of the journey.
+ * SQL that is true if the seat is sold or held on any part of the journey. A
+ * hold that is overdue does not count, even if it is not cleaned up yet.
  *
  * It compares stop numbers and does not use int4range. PostgreSQL may run this
  * before it checks the direction, and a backward range is an error.
@@ -39,8 +40,10 @@ interface SearchRow {
 const isTaken = (trip: string, seat: string, from: string, to: string) =>
   `EXISTS (
     SELECT FROM seat_reservations taken
+    JOIN bookings ON bookings.id = taken.booking_id
     WHERE taken.trip_id = ${trip} AND taken.seat_id = ${seat}
       AND taken.status IN ('held', 'confirmed')
+      AND (taken.status = 'confirmed' OR bookings.hold_expires_at > now())
       AND taken.from_seq < ${to} AND taken.to_seq > ${from}
   )`;
 
@@ -49,6 +52,8 @@ export interface Journey {
   tripId: number;
   trainId: number;
   routeId: number;
+  /** The day the train leaves its first stop: 2027-01-31. */
+  serviceDate: string;
   fromSeq: number;
   toSeq: number;
   departsAt: Date;
@@ -136,6 +141,7 @@ export class JourneysService {
     const [journey] = await this.db.query<Journey[]>(
       `SELECT trip.id AS "tripId", trip.train_id AS "trainId",
          trip.route_id AS "routeId", trip.sale_opens_at AS "saleOpensAt",
+         trip.service_date::text AS "serviceDate",
          board.seq AS "fromSeq", leave.seq AS "toSeq",
          board.departs_at AS "departsAt",
          leave.chargeable_km - board.chargeable_km AS km,

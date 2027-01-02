@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { DataSource } from 'typeorm';
 import { createApp } from './support/create-app.js';
 import { createRailwayWithTrips } from './support/railway.js';
+import { reserve } from './support/reservations.js';
 import { signIn, type TestUser } from './support/users.js';
 
 describe('Trains (e2e)', () => {
@@ -157,11 +157,13 @@ describe('Trains (e2e)', () => {
   it('keeps a seat that has reservations', async () => {
     const train = await add();
     const [used, free] = train.coaches[0].seats;
-    await app.get(DataSource).query(
-      `INSERT INTO seat_reservations (trip_id, seat_id, from_seq, to_seq, status, fare_paisa)
-       VALUES ($1, $2, 1, 2, 'cancelled', 100)`,
-      [tripId, used.id],
-    );
+    await reserve(app, {
+      tripId,
+      seatId: used.id,
+      from: 1,
+      to: 2,
+      status: 'cancelled',
+    });
     for (const path of [
       `seats/${used.id}`,
       `coaches/${train.coaches[0].id}`,

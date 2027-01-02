@@ -1,6 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { DataSource } from 'typeorm';
 import { FaresService } from '../src/fares/fares.service.js';
 import { loadRailway } from '../src/sample-data/load-sample-data.js';
 import { StationsService } from '../src/stations/stations.service.js';
@@ -8,6 +7,7 @@ import { JourneysService } from '../src/trips/journeys.service.js';
 import { TripsService } from '../src/trips/trips.service.js';
 import { createApp } from './support/create-app.js';
 import { createRailwayWithTrips } from './support/railway.js';
+import { reserve } from './support/reservations.js';
 
 describe('Search (e2e)', () => {
   let app: NestExpressApplication;
@@ -75,18 +75,13 @@ describe('Search (e2e)', () => {
 
   it('counts a seat as taken only on the part that is sold', async () => {
     const [first, second, third] = railway.train.coaches[0].seats;
-    const reserve = (seat: number, from: number, to: number, status: string) =>
-      app.get(DataSource).query(
-        `INSERT INTO seat_reservations
-           (trip_id, seat_id, from_seq, to_seq, status, fare_paisa)
-         VALUES ($1, $2, $3, $4, $5, 100)`,
-        [trip.id, seat, from, to, status],
-      );
+    const add = (seatId: number, from: number, to: number, status: string) =>
+      reserve(app, { tripId: trip.id, seatId, from, to, status });
     // One seat sold twice, one held, and one that is free again.
-    await reserve(first.id, 1, 2, 'confirmed');
-    await reserve(first.id, 2, 3, 'confirmed');
-    await reserve(second.id, 1, 3, 'held');
-    await reserve(third.id, 1, 5, 'expired');
+    await add(first.id, 1, 2, 'confirmed');
+    await add(first.id, 2, 3, 'confirmed');
+    await add(second.id, 1, 3, 'held');
+    await add(third.id, 1, 5, 'expired');
 
     const free = async (from: number, to: number) =>
       (await search(from, to, { seatClass: 'shovan_chair' }))[0].classes[0]

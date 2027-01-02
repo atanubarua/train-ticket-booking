@@ -9,6 +9,6 @@ import { TripsService } from './trips.service.js';
   imports: [TypeOrmModule.forFeature([Trip, TripStop])],
   controllers: [TripsController],
   providers: [TripsService, JourneysService],
-  exports: [TripsService],
+  exports: [TripsService, JourneysService],
 })
 export class TripsModule {}

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
+import { BookingsModule } from './bookings/bookings.module.js';
 import { CommonModule } from './common/common.module.js';
 import { EnvModule } from './config/env.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -26,6 +27,7 @@ import { TripsModule } from './trips/trips.module.js';
     TrainsModule,
     FaresModule,
     TripsModule,
+    BookingsModule,
   ],
 })
 export class AppModule {}

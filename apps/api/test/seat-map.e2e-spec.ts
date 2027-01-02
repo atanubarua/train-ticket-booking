@@ -1,9 +1,9 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { DataSource } from 'typeorm';
 import { FaresService } from '../src/fares/fares.service.js';
 import { createApp } from './support/create-app.js';
 import { createRailwayWithTrips } from './support/railway.js';
+import { reserve } from './support/reservations.js';
 
 describe('Seat map (e2e)', () => {
   let app: NestExpressApplication;
@@ -24,13 +24,14 @@ describe('Seat map (e2e)', () => {
       ],
     });
     // Dhaka to Cumilla.
-    await app.get(DataSource).query(
-      `INSERT INTO seat_reservations
-         (trip_id, seat_id, from_seq, to_seq, status, fare_paisa)
-       VALUES ($1, $2, 1, 3, 'confirmed', 100), ($1, $3, 1, 3, 'held', 100),
-         ($1, $4, 1, 3, 'cancelled', 100)`,
-      [tripId, chairs[0].id, chairs[1].id, chairs[2].id],
-    );
+    for (const [index, status] of [
+      'confirmed',
+      'held',
+      'cancelled',
+    ].entries()) {
+      const seatId = chairs[index].id;
+      await reserve(app, { tripId, seatId, from: 1, to: 3, status });
+    }
   });
   afterAll(() => app.close());
 
