@@ -5,7 +5,7 @@ import pg from 'pg';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
-import { POSTGRES_POOL } from './../src/postgres/postgres.module.js';
+import { POSTGRES_POOL } from './../src/database/database.module.js';
 import { REDIS_CLIENT } from './../src/redis/redis.module.js';
 
 // Nothing listens on port 1, so connections are refused.
