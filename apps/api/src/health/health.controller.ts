@@ -1,9 +1,17 @@
-import { Controller, Get, Inject, Logger } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  Logger,
+  Res,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import {
   HealthCheck,
   HealthCheckService,
   HealthIndicatorService,
 } from '@nestjs/terminus';
+import type { Response } from 'express';
 import { Redis } from 'ioredis';
 import pg from 'pg';
 import { POSTGRES_POOL } from '../database/database.module.js';
@@ -24,11 +32,18 @@ export class HealthController {
 
   @Get()
   @HealthCheck()
-  check() {
-    return this.health.check([
-      () => this.ping('postgres', () => this.pool.query(POSTGRES_PING)),
-      () => this.ping('redis', () => this.redis.ping()),
-    ]);
+  async check(@Res({ passthrough: true }) response: Response) {
+    try {
+      return await this.health.check([
+        () => this.ping('postgres', () => this.pool.query(POSTGRES_PING)),
+        () => this.ping('redis', () => this.redis.ping()),
+      ]);
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailableException)) throw error;
+      // Monitoring tools need the state of each service, not the error format.
+      response.status(error.getStatus());
+      return error.getResponse();
+    }
   }
 
   private async ping(name: string, run: () => Promise<unknown>) {

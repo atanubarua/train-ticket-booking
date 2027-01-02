@@ -1,6 +1,6 @@
-import { ConfigService } from '@nestjs/config';
 import pg from 'pg';
 import { DataSource } from 'typeorm';
+import { readEnv } from '../../src/config/env.js';
 import { databaseOptions } from '../../src/database/database-options.js';
 
 /** Creates an empty database. Refuses any name that is not for tests. */
@@ -15,7 +15,7 @@ export async function dropDatabase(name: string): Promise<void> {
 
 /** The normal connection options, pointed at another database. */
 export function optionsFor(database: string) {
-  return { ...databaseOptions(new ConfigService()), database };
+  return { ...databaseOptions(readEnv()), database };
 }
 
 export async function connect(

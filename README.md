@@ -44,6 +44,7 @@ pnpm dev
 ```
 
 - API: http://localhost:4000
+- API docs: http://localhost:4000/docs
 - Health check: http://localhost:4000/health, which returns 503 if PostgreSQL or Redis is down
 
 PostgreSQL uses port 54322 and Redis uses port 63790, on your own machine only. Change them in `.env` if they are taken.
@@ -52,6 +53,25 @@ PostgreSQL uses port 54322 and Redis uses port 63790, on your own machine only. 
 docker compose down      # stop, and keep the data
 docker compose down -v   # stop, and delete the data
 ```
+
+## Settings
+
+The API checks every setting when it starts, and stops with a list of problems if one is missing or not valid. Booking rules are settings too: `BOOKING_WINDOW_DAYS`, `SEAT_LIMIT` and `HOLD_MINUTES`. See `.env.example`.
+
+## Errors
+
+Every error except `/health` has the same format. `details` is only there when a field is not valid.
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Some fields are not valid",
+  "requestId": "3f0c9f6e-5d0e-4b0e-9a3c-6a1f2b7c8d9e",
+  "details": [{ "field": "email", "message": "email must be an email" }]
+}
+```
+
+The request ID is also in the `x-request-id` header and in the logs.
 
 ## Database changes
 

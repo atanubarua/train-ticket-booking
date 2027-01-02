@@ -1,14 +1,11 @@
 import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
-import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { Redis } from 'ioredis';
-import { AppModule } from './../src/app.module.js';
+import { EnvModule } from './../src/config/env.module.js';
 import { REDIS_CLIENT, RedisModule } from './../src/redis/redis.module.js';
 
 describe('Redis connection (e2e)', () => {
   it('reconnects when a connection silently stops answering', async () => {
-    // Loading AppModule reads .env, which gives the real Redis address.
-    expect(AppModule).toBeDefined();
     const target = {
       host: process.env.REDIS_HOST,
       port: Number(process.env.REDIS_PORT),
@@ -33,10 +30,7 @@ describe('Redis connection (e2e)', () => {
     vi.stubEnv('REDIS_HOST', '127.0.0.1');
     vi.stubEnv('REDIS_PORT', String((proxy.address() as AddressInfo).port));
     const module = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
-        RedisModule,
-      ],
+      imports: [EnvModule, RedisModule],
     }).compile();
 
     try {
