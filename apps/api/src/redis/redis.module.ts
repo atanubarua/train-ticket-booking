@@ -5,9 +5,8 @@ import {
   Module,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
-import { getPort } from '../config/get-port.js';
+import { Env } from '../config/env.js';
 
 export const REDIS_CLIENT = Symbol('REDIS_CLIENT');
 
@@ -16,12 +15,12 @@ export const REDIS_CLIENT = Symbol('REDIS_CLIENT');
   providers: [
     {
       provide: REDIS_CLIENT,
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
+      inject: [Env],
+      useFactory: (env: Env) => {
         const logger = new Logger('Redis');
         const redis = new Redis({
-          host: config.getOrThrow<string>('REDIS_HOST'),
-          port: getPort(config, 'REDIS_PORT'),
+          host: env.REDIS_HOST,
+          port: env.REDIS_PORT,
           connectTimeout: 2000,
           commandTimeout: 2000,
           // Drops a connection that stops answering, so the client can reconnect.

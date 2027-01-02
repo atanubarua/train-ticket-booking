@@ -1,9 +1,9 @@
 import { Global, Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import pg from 'pg';
 import { DataSource } from 'typeorm';
 import type { PostgresDriver } from 'typeorm/driver/postgres/PostgresDriver.js';
+import { Env } from '../config/env.js';
 import { databaseOptions } from './database-options.js';
 
 export const POSTGRES_POOL = Symbol('POSTGRES_POOL');
@@ -12,7 +12,7 @@ export const POSTGRES_POOL = Symbol('POSTGRES_POOL');
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
-      inject: [ConfigService],
+      inject: [Env],
       useFactory: databaseOptions,
     }),
   ],

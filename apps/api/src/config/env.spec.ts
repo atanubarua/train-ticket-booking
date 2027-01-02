@@ -1,0 +1,55 @@
+import { readEnv } from './env.js';
+
+const valid = {
+  POSTGRES_HOST: 'localhost',
+  POSTGRES_PORT: '5432',
+  POSTGRES_USER: 'user',
+  POSTGRES_PASSWORD: 'secret-value',
+  POSTGRES_DB: 'db',
+  REDIS_HOST: 'localhost',
+  REDIS_PORT: '6379',
+};
+
+describe('readEnv', () => {
+  it('reads numbers and uses the default booking rules', () => {
+    expect(readEnv(valid)).toMatchObject({
+      PORT: 4000,
+      POSTGRES_PORT: 5432,
+      BOOKING_WINDOW_DAYS: 7,
+      SEAT_LIMIT: 4,
+      HOLD_MINUTES: 10,
+    });
+  });
+
+  it('lets the environment change a booking rule', () => {
+    expect(readEnv({ ...valid, HOLD_MINUTES: '5' }).HOLD_MINUTES).toBe(5);
+  });
+
+  it('lists every problem at once, without showing values', () => {
+    const { POSTGRES_HOST: _host, REDIS_PORT: _port, ...rest } = valid;
+    let message = '';
+    try {
+      readEnv({ ...rest, POSTGRES_DB: '', PORT: 'wrong-value' });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('- POSTGRES_HOST is missing');
+    expect(message).toContain('- POSTGRES_DB is missing');
+    expect(message).toContain('- REDIS_PORT must be a whole number');
+    expect(message).toContain('- PORT must be a whole number');
+    expect(message).not.toMatch(/secret-value|wrong-value/);
+  });
+
+  it.each(['', ' ', 'abc', '0', '-1', '65536', '54.5', '1e3', '5432abc'])(
+    'rejects the port "%s"',
+    (POSTGRES_PORT) => {
+      expect(() => readEnv({ ...valid, POSTGRES_PORT })).toThrow(
+        'POSTGRES_PORT must be a whole number from 1 to 65535',
+      );
+    },
+  );
+
+  it.each(['1', '65535'])('accepts the port %s', (PORT) => {
+    expect(readEnv({ ...valid, PORT }).PORT).toBe(Number(PORT));
+  });
+});
