@@ -5,6 +5,12 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
+export const ROLE_NAMES = ['passenger', 'admin', 'checker'] as const;
+export type Role = (typeof ROLE_NAMES)[number];
+
+export const isRole = (value: unknown): value is Role =>
+  ROLE_NAMES.includes(value as Role);
+
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
@@ -24,6 +30,9 @@ export class User {
   /** Loaded only when a query asks for it. */
   @Column('text', { select: false })
   passwordHash: string;
+
+  @Column({ type: 'enum', enum: ROLE_NAMES, default: 'passenger' })
+  role: Role;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
