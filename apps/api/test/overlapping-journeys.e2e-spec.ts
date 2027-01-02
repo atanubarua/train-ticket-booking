@@ -1,5 +1,7 @@
-import type { DataSource } from 'typeorm';
-import { connect } from './support/test-database.js';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DataSource } from 'typeorm';
+import { createApp } from './support/create-app.js';
+import { createRailway } from './support/railway.js';
 
 // Stops on the sample route, in order.
 const DHAKA = 1;
@@ -11,23 +13,27 @@ const CHATTOGRAM = 11;
 const OVERLAP = { code: '23P01', constraint: 'no_overlapping_journeys' };
 
 describe('Overlapping journeys (e2e)', () => {
+  let app: NestExpressApplication;
   let db: DataSource;
+  let seats: { id: number }[];
 
   beforeAll(async () => {
-    db = await connect(process.env.POSTGRES_DB!);
+    app = await createApp();
+    db = app.get(DataSource);
+    seats = (await createRailway(app)).train.coaches[0].seats;
   });
   beforeEach(() => db.query('TRUNCATE seat_reservations'));
-  afterAll(() => db.destroy());
+  afterAll(() => app.close());
 
   const reserve = (
     from: number,
     to: number,
-    { status = 'confirmed', trip = 1, seat = 1 } = {},
+    { status = 'confirmed', trip = 1, seat = 0 } = {},
   ) =>
     db.query(
       `INSERT INTO seat_reservations (trip_id, seat_id, from_seq, to_seq, status)
        VALUES ($1, $2, $3, $4, $5)`,
-      [trip, seat, from, to, status],
+      [trip, seats[seat].id, from, to, status],
     );
 
   it('lets two journeys share a seat when one starts where the other ends', async () => {
@@ -71,7 +77,7 @@ describe('Overlapping journeys (e2e)', () => {
 
   it('treats other seats and other trips separately', async () => {
     await reserve(DHAKA, CHATTOGRAM);
-    await reserve(DHAKA, CHATTOGRAM, { seat: 2 });
+    await reserve(DHAKA, CHATTOGRAM, { seat: 1 });
     await reserve(DHAKA, CHATTOGRAM, { trip: 2 });
   });
 

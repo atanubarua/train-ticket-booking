@@ -11,5 +11,6 @@ import { StationsService } from './stations.service.js';
   imports: [TypeOrmModule.forFeature([Station])],
   controllers: [StationsController, AdminStationsController],
   providers: [StationsService],
+  exports: [StationsService],
 })
 export class StationsModule {}
