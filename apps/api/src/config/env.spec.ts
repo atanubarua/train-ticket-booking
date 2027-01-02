@@ -8,6 +8,7 @@ const valid = {
   POSTGRES_DB: 'db',
   REDIS_HOST: 'localhost',
   REDIS_PORT: '6379',
+  ACCESS_TOKEN_SECRET: 'x'.repeat(32),
 };
 
 describe('readEnv', () => {
@@ -48,6 +49,14 @@ describe('readEnv', () => {
       );
     },
   );
+
+  it('refuses the example secret in production only', () => {
+    const env = { ...valid, ACCESS_TOKEN_SECRET: 'local_dev_only'.repeat(3) };
+    expect(() => readEnv(env)).not.toThrow();
+    expect(() => readEnv({ ...env, NODE_ENV: 'production' })).toThrow(
+      'ACCESS_TOKEN_SECRET still has the public value',
+    );
+  });
 
   it.each(['1', '65535'])('accepts the port %s', (PORT) => {
     expect(readEnv({ ...valid, PORT }).PORT).toBe(Number(PORT));

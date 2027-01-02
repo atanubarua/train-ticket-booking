@@ -1,15 +1,8 @@
-import {
-  Body,
-  Controller,
-  Get,
-  type INestApplication,
-  Logger,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, Logger, Post } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Type } from 'class-transformer';
 import { IsEmail, IsInt, ValidateNested } from 'class-validator';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
 import { AppError } from '../src/common/app-error.js';
 import { createApp } from './support/create-app.js';
 
@@ -39,7 +32,7 @@ class SampleController {
 }
 
 describe('Every endpoint (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   const logs: string[] = [];
 
   beforeAll(async () => {

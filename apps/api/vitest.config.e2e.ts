@@ -5,6 +5,8 @@ loadEnvironmentFile();
 // Tests never use the development database. Worker processes inherit this value.
 process.env.POSTGRES_DB = `${process.env.POSTGRES_DB}_test`;
 
+process.env.REDIS_DB = '15';
+
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
