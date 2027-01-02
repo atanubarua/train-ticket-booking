@@ -7,6 +7,7 @@ import { createApp } from './support/create-app.js';
 
 // Everything else must need a login. Add an endpoint here only on purpose.
 const PUBLIC = [
+  'GET /fake-provider/payments/{id}',
   'GET /health',
   'GET /stations',
   'GET /trips',
@@ -15,6 +16,7 @@ const PUBLIC = [
   'POST /auth/logout',
   'POST /auth/refresh',
   'POST /auth/sign-up',
+  'POST /fake-provider/payments/{id}',
 ];
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;

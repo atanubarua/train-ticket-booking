@@ -68,6 +68,22 @@ describe('readEnv', () => {
     );
   });
 
+  it('allows the fake payment provider in production only as a demo', () => {
+    const env = {
+      ...valid,
+      NODE_ENV: 'production',
+      PAYMENT_SECRET: 'y'.repeat(32),
+    };
+    const problem = 'production needs DEMO_MODE=true';
+    expect(() => readEnv(env)).toThrow(problem);
+    expect(() => readEnv({ ...env, DEMO_MODE: 'false' })).toThrow(problem);
+    expect(() => readEnv({ ...env, DEMO_MODE: 'yes' })).toThrow(problem);
+    expect(readEnv({ ...env, DEMO_MODE: 'true' }).DEMO_MODE).toBe(true);
+    expect(() =>
+      readEnv({ ...env, DEMO_MODE: 'true', PAYMENT_SECRET: undefined }),
+    ).toThrow('PAYMENT_SECRET');
+  });
+
   it.each(['1', '65535'])('accepts the port %s', (PORT) => {
     expect(readEnv({ ...valid, PORT }).PORT).toBe(Number(PORT));
   });

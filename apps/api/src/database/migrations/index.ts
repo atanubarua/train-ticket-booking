@@ -8,6 +8,7 @@ import { CreateTrains1798900600000 } from './1798900600000-create-trains.js';
 import { CreateFares1798900700000 } from './1798900700000-create-fares.js';
 import { CreateTrips1798900800000 } from './1798900800000-create-trips.js';
 import { CreateBookings1798900900000 } from './1798900900000-create-bookings.js';
+import { CreateFakePayments1798901000000 } from './1798901000000-create-fake-payments.js';
 
 /** Every migration, oldest first. A test fails if a file is missing here. */
 export const migrations = [
@@ -21,4 +22,5 @@ export const migrations = [
   CreateFares1798900700000,
   CreateTrips1798900800000,
   CreateBookings1798900900000,
+  CreateFakePayments1798901000000,
 ];

@@ -1,7 +1,10 @@
 import { plainToInstance, Transform } from 'class-transformer';
 import {
+  IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   Matches,
   Max,
@@ -32,6 +35,18 @@ const IsText = () => (target: object, key: string) => {
   IsString({ message })(target, key);
   IsNotEmpty({ message })(target, key);
 };
+
+const IsFlag = () => (target: object, key: string) => {
+  Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )(target, key);
+  IsBoolean({ message: '$property must be true or false' })(target, key);
+};
+
+const IsAddress = () =>
+  Matches(/^https?:\/\/[^\s/]+(\/[^\s/]+)*$/, {
+    message: '$property must be an address like https://api.example.com',
+  });
 
 const IsTime = () =>
   Matches(/^([01]\d|2[0-3]):[0-5]\d$/, {
@@ -82,6 +97,17 @@ export class Env {
   @IsSetting(1, 20) SEAT_LIMIT: number = 4;
   /** How long seats are kept while the passenger pays. */
   @IsSetting(1, 60) HOLD_MINUTES: number = 10;
+
+  /** The address of this API for other servers. The default is this machine. */
+  @IsOptional() @IsAddress() API_URL?: string;
+  /** Who takes payments. Only the fake provider exists today. */
+  @IsIn(['fake'], { message: 'PAYMENT_PROVIDER must be fake' })
+  PAYMENT_PROVIDER: string = 'fake';
+  /** Proves that a payment result really comes from the provider. */
+  @IsSecret() PAYMENT_SECRET: string =
+    'local_dev_only_payment_secret_0123456789';
+  /** Shows that this is only a demo. Allows the fake provider in production. */
+  @IsFlag() DEMO_MODE: boolean = false;
 }
 
 /** Checks all settings, and throws one error that lists every problem. */
@@ -91,13 +117,17 @@ export function readEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const problems = validateSync(env, { stopAtFirstError: true }).flatMap(
     ({ constraints }) => Object.values(constraints ?? {}),
   );
-  if (
-    source.NODE_ENV === 'production' &&
-    env.ACCESS_TOKEN_SECRET?.includes(LOCAL_ONLY)
-  ) {
-    problems.push(
-      'ACCESS_TOKEN_SECRET still has the public value from .env.example',
-    );
+  if (source.NODE_ENV === 'production') {
+    for (const name of ['ACCESS_TOKEN_SECRET', 'PAYMENT_SECRET'] as const) {
+      if (env[name]?.includes(LOCAL_ONLY)) {
+        problems.push(`${name} still has the public value from .env.example`);
+      }
+    }
+    if (env.PAYMENT_PROVIDER === 'fake' && env.DEMO_MODE !== true) {
+      problems.push(
+        'PAYMENT_PROVIDER is fake, so production needs DEMO_MODE=true',
+      );
+    }
   }
   if (problems.length > 0) {
     throw new Error(
