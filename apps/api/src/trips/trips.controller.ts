@@ -1,8 +1,14 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../auth/access.js';
+import { ParseId } from '../common/parse-id.js';
 import { JourneysService } from './journeys.service.js';
-import { SearchTripsDto, TripResponse } from './trips.dto.js';
+import {
+  SearchTripsDto,
+  SeatMapCoachResponse,
+  SeatMapDto,
+  TripResponse,
+} from './trips.dto.js';
 
 @ApiTags('Trips')
 @Public()
@@ -17,5 +23,14 @@ export class TripsController {
   @Get()
   search(@Query() query: SearchTripsDto): Promise<TripResponse[]> {
     return this.journeys.search(query);
+  }
+
+  /** Shows which seats are free from one station to another. */
+  @Get(':id/seats')
+  seats(
+    @Param('id', ParseId) id: number,
+    @Query() query: SeatMapDto,
+  ): Promise<SeatMapCoachResponse[]> {
+    return this.journeys.seatMap(id, query);
   }
 }

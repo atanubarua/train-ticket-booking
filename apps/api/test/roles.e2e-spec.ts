@@ -10,6 +10,7 @@ const PUBLIC = [
   'GET /health',
   'GET /stations',
   'GET /trips',
+  'GET /trips/{id}/seats',
   'POST /auth/login',
   'POST /auth/logout',
   'POST /auth/refresh',
