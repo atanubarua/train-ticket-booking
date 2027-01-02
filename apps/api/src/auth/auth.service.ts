@@ -8,7 +8,7 @@ import { AppError } from '../common/app-error.js';
 import { RateLimiter } from '../common/rate-limiter.js';
 import { Env } from '../config/env.js';
 import { isUniqueViolation } from '../database/errors.js';
-import { User } from '../users/user.entity.js';
+import { type Role, User } from '../users/user.entity.js';
 import type {
   LoginDto,
   SignedInResponse,
@@ -24,6 +24,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** What an access token says about its user. */
 export interface AccessTokenPayload {
   sub: string;
+  role: Role;
 }
 
 @Injectable()
@@ -103,7 +104,9 @@ export class AuthService {
       await this.sessions.delete({ id: sessionId });
       throw sessionEnded();
     }
-    return this.tokens(session.user_id, next.token);
+    // Reads the role again, because it can change during a session.
+    const user = await this.users.findOneByOrFail({ id: session.user_id });
+    return this.tokens(user, next.token);
   }
 
   /** Does nothing if the session has already ended. */
@@ -116,6 +119,15 @@ export class AuthService {
     const user = await this.users.findOneBy({ id });
     if (!user) throw sessionEnded();
     return toResponse(user);
+  }
+
+  /** Ends the user's sessions too. Returns false if there is no such user. */
+  async setRole(email: string, role: Role): Promise<boolean> {
+    const user = await this.users.findOneBy({ email: email.toLowerCase() });
+    if (!user) return false;
+    await this.users.update(user.id, { role });
+    await this.sessions.delete({ userId: user.id });
+    return true;
   }
 
   private async startSession(user: User): Promise<SignedInResponse> {
@@ -131,11 +143,11 @@ export class AuthService {
       tokenHash,
       expiresAt: new Date(Date.now() + this.env.SESSION_DAYS * DAY_MS),
     });
-    return { ...this.tokens(user.id, token), user: toResponse(user) };
+    return { ...this.tokens(user, token), user: toResponse(user) };
   }
 
-  private tokens(userId: string, refreshToken: string) {
-    const payload: AccessTokenPayload = { sub: userId };
+  private tokens(user: User, refreshToken: string) {
+    const payload: AccessTokenPayload = { sub: user.id, role: user.role };
     return {
       accessToken: this.jwt.sign(payload),
       expiresIn: this.env.ACCESS_TOKEN_MINUTES * MINUTE,
@@ -147,11 +159,12 @@ export class AuthService {
 const sessionEnded = () =>
   new AppError(401, 'SESSION_ENDED', 'Please log in again');
 
-const toResponse = ({ id, name, email, phone }: User): UserResponse => ({
-  id,
-  name,
-  email,
-  phone,
+const toResponse = (user: User): UserResponse => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  role: user.role,
 });
 
 // A refresh token is "<session id>.<secret>". Only a hash of it is stored. The

@@ -14,11 +14,13 @@ import {
 import type { Response } from 'express';
 import { Redis } from 'ioredis';
 import pg from 'pg';
+import { Public } from '../auth/access.js';
 import { POSTGRES_POOL } from '../database/database.module.js';
 import { REDIS_CLIENT } from '../redis/redis.module.js';
 
 const POSTGRES_PING = { text: 'SELECT 1', query_timeout: 2000 };
 
+@Public()
 @Controller('health')
 export class HealthController {
   private readonly logger = new Logger(HealthController.name);

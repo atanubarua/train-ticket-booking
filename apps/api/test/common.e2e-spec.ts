@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Type } from 'class-transformer';
 import { IsEmail, IsInt, ValidateNested } from 'class-validator';
 import request from 'supertest';
+import { Public } from '../src/auth/access.js';
 import { AppError } from '../src/common/app-error.js';
 import { createApp } from './support/create-app.js';
 
@@ -15,6 +16,7 @@ class SampleBody {
   @ValidateNested({ each: true }) @Type(() => Seat) seats: Seat[];
 }
 
+@Public()
 @Controller('sample')
 class SampleController {
   @Post() create(@Body() body: SampleBody) {

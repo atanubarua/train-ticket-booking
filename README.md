@@ -68,6 +68,14 @@ The API checks every setting when it starts, and stops with a list of problems i
 - Passwords are hashed with Argon2id, and refresh tokens are stored only as hashes
 - Login allows 5 attempts for one account and 30 in total from one IP address, every 15 minutes
 
+New accounts are always passengers. To make the first admin, sign up and then run this. It also works for `checker`.
+
+```bash
+pnpm user:role rahim@example.com admin
+```
+
+Every endpoint needs a login unless it is marked `@Public()`. `@Roles('admin')` limits it to admins.
+
 Behind a proxy, set `TRUSTED_PROXIES` to the number of proxies, or all users share one IP address.
 
 ## Errors

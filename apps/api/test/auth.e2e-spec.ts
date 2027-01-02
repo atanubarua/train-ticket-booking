@@ -42,6 +42,7 @@ describe('Auth (e2e)', () => {
         name: user.name,
         email: 'mixedcase@example.com',
         phone: '+8801712345678',
+        role: 'passenger',
       });
       expect((await me(body.accessToken).expect(200)).body).toEqual(body.user);
     });

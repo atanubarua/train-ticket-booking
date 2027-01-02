@@ -20,6 +20,7 @@ function setupDocs(app: NestExpressApplication): void {
       'Unofficial portfolio project. It is not connected to Bangladesh Railway and does not sell real tickets.',
     )
     .addBearerAuth()
+    .addSecurityRequirements('bearer')
     .addGlobalResponse({
       status: 'default',
       description: 'Every error has this format',

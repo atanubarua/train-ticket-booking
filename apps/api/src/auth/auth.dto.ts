@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import {
   IsEmail,
   IsNotEmpty,
@@ -7,6 +8,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { NormalizeEmail, NormalizePhone, Trim } from '../common/transforms.js';
+import { type Role, ROLE_NAMES } from '../users/user.entity.js';
 
 export class SignUpDto {
   /** @example "Rahim Uddin" */
@@ -61,6 +63,8 @@ export class UserResponse {
   name: string;
   email: string;
   phone: string;
+  @ApiProperty({ enum: ROLE_NAMES })
+  role: Role;
 }
 
 export class TokensResponse {
