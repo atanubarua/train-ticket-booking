@@ -29,9 +29,9 @@ The system must keep this correct when many people try to book at the same momen
 
 ## Tech stack
 
-**In use:** NestJS, TypeScript, PostgreSQL, TypeORM, Redis, Docker Compose, pnpm workspaces, Vitest
+**In use:** NestJS, TypeScript, PostgreSQL, TypeORM, Redis, BullMQ, Docker Compose, pnpm workspaces, Vitest
 
-**Planned:** BullMQ, Next.js, RabbitMQ
+**Planned:** Next.js, RabbitMQ
 
 ## Run it locally
 
@@ -76,6 +76,7 @@ Each trip has its own copy of the stops and times. Changes to a train or a route
 - Holds are kept only in PostgreSQL. A database rule makes it impossible to save two active journeys that overlap on one seat, whatever the code does
 - People who want the same seat wait in a short queue, so a busy seat gives quick answers and no deadlocks
 - A hold that is overdue counts as free at once, and the next booking ends it
+- A BullMQ job ends each unpaid hold on time. A clean-up every minute finds holds whose job was lost, so the system does not depend on Redis for this
 
 ## Accounts
 

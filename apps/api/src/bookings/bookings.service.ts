@@ -9,6 +9,7 @@ import { calculateFare } from '../fares/calculate-fare.js';
 import type { StationResponse } from '../stations/stations.dto.js';
 import { type Journey, JourneysService } from '../trips/journeys.service.js';
 import type { TripTrainResponse } from '../trips/trips.dto.js';
+import { HoldQueue } from './hold-queue.js';
 import type {
   BookedSeatResponse,
   BookingResponse,
@@ -18,6 +19,7 @@ import type {
 } from './bookings.dto.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const CLEAN_UP_BATCH = 500;
 
 interface BookingRow {
   id: string;
@@ -43,6 +45,7 @@ export class BookingsService {
     private readonly db: DataSource,
     private readonly journeys: JourneysService,
     private readonly env: Env,
+    private readonly holds: HoldQueue,
   ) {}
 
   /** Keeps all the seats for a short time while the passenger pays, or none. */
@@ -74,7 +77,26 @@ export class BookingsService {
         'One of these seats is not free any more. Choose another one',
       );
     });
-    return this.get(userId, id);
+    const booking = await this.get(userId, id);
+    // Not awaited: when Redis is down, this waits until it is back.
+    void this.holds.plan(id, new Date(booking.holdExpiresAt));
+    return booking;
+  }
+
+  /** Does nothing if the hold is not overdue, or has already ended. */
+  async expireHold(id: string): Promise<void> {
+    await expireHolds(this.db, 'id = $1', [id]);
+  }
+
+  /** Ends all overdue holds, and returns how many. */
+  async expireOverdueHolds(): Promise<number> {
+    let total = 0;
+    let count: number;
+    do {
+      count = await expireHolds(this.db, 'true', [], CLEAN_UP_BATCH);
+      total += count;
+    } while (count === CLEAN_UP_BATCH);
+    return total;
   }
 
   /** Gives the seats back before the hold ends. */
@@ -228,7 +250,15 @@ export class BookingsService {
        ORDER BY position`,
       [tripId, seatIds],
     );
-    await expireHolds(manager, tripId, seatIds);
+    // In case the background job has not done it yet.
+    await expireHolds(
+      manager,
+      `id IN (
+         SELECT booking_id FROM seat_reservations
+         WHERE trip_id = $1 AND seat_id = ANY($2) AND status = 'held'
+       )`,
+      [tripId, seatIds],
+    );
 
     const total = seatIds.reduce((sum, id) => sum + fares.get(id)!, 0);
     const [{ id }] = await manager.query<[{ id: string }]>(
@@ -262,32 +292,39 @@ export class BookingsService {
   }
 }
 
-/** Ends overdue holds on these seats, in case the clean-up has not done it. */
+/**
+ * Ends the overdue holds that match, together with their seats, and returns how
+ * many. It is one statement, so it does both or nothing, and it can run twice.
+ *
+ * With a batch size it skips bookings that another process is working on.
+ *
+ * It locks the bookings first and then checks them again. A booking that was
+ * paid in the meantime is not "held" any more, so it stays.
+ */
 async function expireHolds(
-  manager: EntityManager,
-  tripId: number,
-  seatIds: number[],
-): Promise<void> {
-  // Locking the bookings first checks them again. A booking that was paid in
-  // the meantime is not "held" any more, so it stays.
-  await manager.query(
+  db: DataSource | EntityManager,
+  where: string,
+  params: unknown[] = [],
+  batch?: number,
+): Promise<number> {
+  const [{ count }] = await db.query<[{ count: number }]>(
     `WITH overdue AS (
        SELECT id FROM bookings
        WHERE status = 'held' AND hold_expires_at <= clock_timestamp()
-         AND id IN (
-           SELECT booking_id FROM seat_reservations
-           WHERE trip_id = $1 AND seat_id = ANY($2) AND status = 'held'
-         )
+         AND ${where}
        ORDER BY id
-       FOR UPDATE
+       ${batch ? `LIMIT ${batch} FOR UPDATE SKIP LOCKED` : 'FOR UPDATE'}
      ), ended AS (
        UPDATE bookings SET status = 'expired'
        WHERE id IN (SELECT id FROM overdue)
+     ), seats AS (
+       UPDATE seat_reservations SET status = 'expired'
+       WHERE booking_id IN (SELECT id FROM overdue)
      )
-     UPDATE seat_reservations SET status = 'expired'
-     WHERE booking_id IN (SELECT id FROM overdue)`,
-    [tripId, seatIds],
+     SELECT count(*)::int AS count FROM overdue`,
+    params,
   );
+  return count;
 }
 
 const bookingNotFound = () =>

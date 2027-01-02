@@ -54,7 +54,7 @@ describe('Seat holds (e2e)', () => {
   };
   const makeOverdue = (id: string) =>
     db.query(
-      `UPDATE bookings SET hold_expires_at = now() - interval '1 second'
+      `UPDATE bookings SET hold_expires_at = now() - interval '1 minute'
        WHERE id = $1`,
       [id],
     );
