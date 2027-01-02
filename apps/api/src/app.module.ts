@@ -6,6 +6,8 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PassengersModule } from './passengers/passengers.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { RoutesModule } from './routes/routes.module.js';
+import { StationsModule } from './stations/stations.module.js';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { RedisModule } from './redis/redis.module.js';
     HealthModule,
     AuthModule,
     PassengersModule,
+    StationsModule,
+    RoutesModule,
   ],
 })
 export class AppModule {}

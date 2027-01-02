@@ -3,6 +3,7 @@ import { CreateSeatReservations1798900100000 } from './1798900100000-create-seat
 import { CreateUsersAndSessions1798900200000 } from './1798900200000-create-users-and-sessions.js';
 import { AddUserRoles1798900300000 } from './1798900300000-add-user-roles.js';
 import { CreateSavedPassengers1798900400000 } from './1798900400000-create-saved-passengers.js';
+import { CreateStationsAndRoutes1798900500000 } from './1798900500000-create-stations-and-routes.js';
 
 /** Every migration, oldest first. A test fails if a file is missing here. */
 export const migrations = [
@@ -11,4 +12,5 @@ export const migrations = [
   CreateUsersAndSessions1798900200000,
   AddUserRoles1798900300000,
   CreateSavedPassengers1798900400000,
+  CreateStationsAndRoutes1798900500000,
 ];
