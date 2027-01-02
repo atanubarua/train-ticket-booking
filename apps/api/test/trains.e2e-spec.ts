@@ -155,8 +155,8 @@ describe('Trains (e2e)', () => {
     const train = await add();
     const [used, free] = train.coaches[0].seats;
     await app.get(DataSource).query(
-      `INSERT INTO seat_reservations (trip_id, seat_id, from_seq, to_seq, status)
-       VALUES (1, $1, 1, 2, 'cancelled')`,
+      `INSERT INTO seat_reservations (trip_id, seat_id, from_seq, to_seq, status, fare_paisa)
+       VALUES (1, $1, 1, 2, 'cancelled', 100)`,
       [used.id],
     );
     for (const path of [

@@ -31,8 +31,8 @@ describe('Overlapping journeys (e2e)', () => {
     { status = 'confirmed', trip = 1, seat = 0 } = {},
   ) =>
     db.query(
-      `INSERT INTO seat_reservations (trip_id, seat_id, from_seq, to_seq, status)
-       VALUES ($1, $2, $3, $4, $5)`,
+      `INSERT INTO seat_reservations (trip_id, seat_id, from_seq, to_seq, status, fare_paisa)
+       VALUES ($1, $2, $3, $4, $5, 100)`,
       [trip, seats[seat].id, from, to, status],
     );
 
