@@ -42,6 +42,7 @@ cp .env.example .env
 docker compose up -d --wait
 pnpm install
 pnpm db:migrate
+pnpm db:sample
 pnpm dev
 ```
 
@@ -50,6 +51,8 @@ pnpm dev
 - Health check: http://localhost:4000/health, which returns 503 if PostgreSQL or Redis is down
 
 PostgreSQL uses port 54322 and Redis uses port 63790, on your own machine only. Change them in `.env` if they are taken.
+
+`pnpm db:sample` adds two trains from Dhaka to Chattogram: Mahanagar Provati by day and Turna by night. **This is sample data, not an official timetable or price list.** It also adds `passenger@example.com`, `admin@example.com` and `checker@example.com`, all with the password `local_dev_only`. With `NODE_ENV=production` these users are not created. Running it again adds only what is missing.
 
 ```bash
 docker compose down      # stop, and keep the data

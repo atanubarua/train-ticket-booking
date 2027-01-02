@@ -14,6 +14,7 @@
     "test:e2e": "pnpm -r test:e2e",
     "user:role": "pnpm --filter api user:role",
     "db:migrate": "pnpm --filter api db:migrate",
+    "db:sample": "pnpm --filter api db:sample",
     "db:undo": "pnpm --filter api db:undo",
     "db:reset": "pnpm --filter api db:reset",
     "db:create": "pnpm --filter api db:create"
