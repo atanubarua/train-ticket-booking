@@ -3,6 +3,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsString,
+  Matches,
   Max,
   Min,
   MinLength,
@@ -31,6 +32,11 @@ const IsText = () => (target: object, key: string) => {
   IsString({ message })(target, key);
   IsNotEmpty({ message })(target, key);
 };
+
+const IsTime = () =>
+  Matches(/^([01]\d|2[0-3]):[0-5]\d$/, {
+    message: '$property must be a time like 08:00',
+  });
 
 const IsSecret = () => (target: object, key: string) => {
   const message = '$property must be a random text of at least 32 characters';
@@ -66,6 +72,12 @@ export class Env {
 
   /** How many days ahead passengers can book, counting today. */
   @IsSetting(1, 60) BOOKING_WINDOW_DAYS: number = 7;
+  /**
+   * When a day's tickets go on sale, in Asia/Dhaka, on the first day of its
+   * booking window. Each zone has its own time. Trips that exist keep theirs.
+   */
+  @IsTime() SALE_OPENS_EAST: string = '14:00';
+  @IsTime() SALE_OPENS_WEST: string = '08:00';
   /** The most seats in one booking. */
   @IsSetting(1, 20) SEAT_LIMIT: number = 4;
   /** How long seats are kept while the passenger pays. */

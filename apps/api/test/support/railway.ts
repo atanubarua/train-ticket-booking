@@ -1,9 +1,12 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DataSource } from 'typeorm';
 import { RoutesService } from '../../src/routes/routes.service.js';
 import type { StationResponse } from '../../src/stations/stations.dto.js';
 import { StationsService } from '../../src/stations/stations.service.js';
 import type { AddTrainDto } from '../../src/trains/trains.dto.js';
 import { TrainsService } from '../../src/trains/trains.service.js';
+import { Trip } from '../../src/trips/trip.entity.js';
+import { TripsService } from '../../src/trips/trips.service.js';
 
 let count = Math.floor(Math.random() * 40_000);
 
@@ -56,4 +59,20 @@ export async function createRailway(
     ...overrides,
   });
   return { stations, route, train };
+}
+
+/** Also creates its trips. The first one is today. */
+export async function createRailwayWithTrips(
+  app: NestExpressApplication,
+  overrides: Partial<AddTrainDto> = {},
+  now = new Date(),
+) {
+  const railway = await createRailway(app, overrides);
+  await app.get(TripsService).createUpcoming(now);
+  const trips = await app.get(DataSource).manager.find(Trip, {
+    where: { trainId: railway.train.id },
+    relations: { stops: true },
+    order: { serviceDate: 'ASC', stops: { seq: 'ASC' } },
+  });
+  return { ...railway, trips };
 }

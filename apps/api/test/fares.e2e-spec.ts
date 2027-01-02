@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 import { createApp } from './support/create-app.js';
-import { createRailway } from './support/railway.js';
+import { createRailwayWithTrips } from './support/railway.js';
 import { signIn, type TestUser } from './support/users.js';
 
 const chair = { seatClass: 'shovan_chair', fullFarePaisa: 34_500 };
@@ -10,13 +10,13 @@ const snigdha = { seatClass: 'snigdha', fullFarePaisa: 65_600 };
 describe('Fares (e2e)', () => {
   let app: NestExpressApplication;
   let admin: TestUser;
-  let railway: Awaited<ReturnType<typeof createRailway>>;
+  let railway: Awaited<ReturnType<typeof createRailwayWithTrips>>;
   let path: string;
 
   beforeAll(async () => {
     app = await createApp();
     admin = await signIn(app, 'admin');
-    railway = await createRailway(app);
+    railway = await createRailwayWithTrips(app);
     path = `/admin/routes/${railway.route.id}/fares`;
   });
   afterAll(() => app.close());
@@ -52,8 +52,8 @@ describe('Fares (e2e)', () => {
     const [sold] = await db.query(
       `INSERT INTO seat_reservations
          (trip_id, seat_id, from_seq, to_seq, status, fare_paisa)
-       VALUES (1, $1, 1, 2, 'confirmed', 34500) RETURNING id`,
-      [railway.train.coaches[0].seats[0].id],
+       VALUES ($2, $1, 1, 2, 'confirmed', 34500) RETURNING id`,
+      [railway.train.coaches[0].seats[0].id, railway.trips[0].id],
     );
     await admin
       .send('put', path, { fares: [{ ...chair, fullFarePaisa: 50_000 }] })

@@ -17,6 +17,7 @@ describe('readEnv', () => {
       PORT: 4000,
       POSTGRES_PORT: 5432,
       BOOKING_WINDOW_DAYS: 7,
+      SALE_OPENS_EAST: '14:00',
       SEAT_LIMIT: 4,
       HOLD_MINUTES: 10,
     });
@@ -40,6 +41,15 @@ describe('readEnv', () => {
     expect(message).toContain('- PORT must be a whole number');
     expect(message).not.toMatch(/secret-value|wrong-value/);
   });
+
+  it.each(['', '8:00', '24:00', '08:60', '08:00:00'])(
+    'rejects the time "%s"',
+    (SALE_OPENS_WEST) => {
+      expect(() => readEnv({ ...valid, SALE_OPENS_WEST })).toThrow(
+        'SALE_OPENS_WEST must be a time like 08:00',
+      );
+    },
+  );
 
   it.each(['', ' ', 'abc', '0', '-1', '65536', '54.5', '1e3', '5432abc'])(
     'rejects the port "%s"',

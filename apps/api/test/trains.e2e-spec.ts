@@ -1,13 +1,14 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 import { createApp } from './support/create-app.js';
-import { createRailway } from './support/railway.js';
+import { createRailwayWithTrips } from './support/railway.js';
 import { signIn, type TestUser } from './support/users.js';
 
 describe('Trains (e2e)', () => {
   let app: NestExpressApplication;
   let admin: TestUser;
   let routeId: number;
+  let tripId: number;
   let number = 1;
 
   const newTrain = () => ({
@@ -33,7 +34,9 @@ describe('Trains (e2e)', () => {
   beforeAll(async () => {
     app = await createApp();
     admin = await signIn(app, 'admin');
-    routeId = (await createRailway(app)).route.id;
+    const railway = await createRailwayWithTrips(app);
+    routeId = railway.route.id;
+    tripId = railway.trips[0].id;
   });
   afterAll(() => app.close());
 
@@ -156,8 +159,8 @@ describe('Trains (e2e)', () => {
     const [used, free] = train.coaches[0].seats;
     await app.get(DataSource).query(
       `INSERT INTO seat_reservations (trip_id, seat_id, from_seq, to_seq, status, fare_paisa)
-       VALUES (1, $1, 1, 2, 'cancelled', 100)`,
-      [used.id],
+       VALUES ($1, $2, 1, 2, 'cancelled', 100)`,
+      [tripId, used.id],
     );
     for (const path of [
       `seats/${used.id}`,
