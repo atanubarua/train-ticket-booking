@@ -4,8 +4,14 @@ import { QueryFailedError } from 'typeorm';
 export const isUniqueViolation = (error: unknown, constraint: string) =>
   isViolation(error, '23505', constraint);
 
-function isViolation(error: unknown, code: string, constraint: string) {
+/** True if a row is still used, or refers to a row that does not exist. */
+export const isForeignKeyViolation = (error: unknown) =>
+  isViolation(error, '23503');
+
+function isViolation(error: unknown, code: string, constraint?: string) {
   if (!(error instanceof QueryFailedError)) return false;
   const cause = error.driverError as { code?: string; constraint?: string };
-  return cause.code === code && cause.constraint === constraint;
+  return (
+    cause.code === code && (!constraint || cause.constraint === constraint)
+  );
 }

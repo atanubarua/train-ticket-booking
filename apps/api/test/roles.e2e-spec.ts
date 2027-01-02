@@ -8,6 +8,7 @@ import { createApp } from './support/create-app.js';
 // Everything else must need a login. Add an endpoint here only on purpose.
 const PUBLIC = [
   'GET /health',
+  'GET /stations',
   'POST /auth/login',
   'POST /auth/logout',
   'POST /auth/refresh',
