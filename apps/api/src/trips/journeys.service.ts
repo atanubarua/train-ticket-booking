@@ -31,7 +31,12 @@ interface SearchRow {
 export class JourneysService {
   constructor(private readonly db: DataSource) {}
 
-  /** Trips that have not left "from" yet, earliest first. */
+  /**
+   * Trips that have not left "from" yet, earliest first.
+   *
+   * The seat count compares stop numbers and does not use int4range. PostgreSQL
+   * may count before it checks the direction, and a backward range is an error.
+   */
   async search(
     { from, to, date, seatClass }: SearchTripsDto,
     now = new Date(),
@@ -64,8 +69,7 @@ export class JourneysService {
              SELECT FROM seat_reservations taken
              WHERE taken.trip_id = trip.id AND taken.seat_id = seat.id
                AND taken.status IN ('held', 'confirmed')
-               AND int4range(taken.from_seq, taken.to_seq)
-                 && int4range(board.seq, leave.seq)
+               AND taken.from_seq < leave.seq AND taken.to_seq > board.seq
            )))::int AS free
          FROM coaches coach
          JOIN seats seat ON seat.coach_id = coach.id
