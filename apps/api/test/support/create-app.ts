@@ -12,7 +12,9 @@ export async function createApp(
     imports: [AppModule],
     controllers,
   }).compile();
-  const app = module.createNestApplication<NestExpressApplication>();
+  const app = module.createNestApplication<NestExpressApplication>({
+    rawBody: true,
+  });
   configureApp(app);
   return app.init();
 }

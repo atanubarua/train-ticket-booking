@@ -1,3 +1,5 @@
+import type { IncomingHttpHeaders } from 'node:http';
+
 /** All prices in this project are in Bangladeshi Taka. */
 export const CURRENCY = 'BDT';
 
@@ -31,6 +33,6 @@ export abstract class PaymentProvider {
   /** Reads a message from the provider. Null if the signature is wrong. */
   abstract readCallback(
     body: Buffer,
-    signature: string | undefined,
+    headers: IncomingHttpHeaders,
   ): PaymentResult | null;
 }

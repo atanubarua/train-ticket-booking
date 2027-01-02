@@ -99,6 +99,27 @@ export class BookingsService {
     return total;
   }
 
+  /**
+   * Makes the booking final after payment. False if the hold has ended, because
+   * then somebody else may already have the seats.
+   */
+  async confirm(manager: EntityManager, id: string): Promise<boolean> {
+    const [{ confirmed }] = await manager.query<[{ confirmed: boolean }]>(
+      `WITH confirmed AS (
+         UPDATE bookings SET status = 'confirmed'
+         WHERE id = $1 AND status = 'held'
+           AND hold_expires_at > clock_timestamp()
+         RETURNING id
+       ), seats AS (
+         UPDATE seat_reservations SET status = 'confirmed'
+         WHERE booking_id IN (SELECT id FROM confirmed)
+       )
+       SELECT EXISTS (SELECT FROM confirmed) AS confirmed`,
+      [id],
+    );
+    return confirmed;
+  }
+
   /** Gives the seats back before the hold ends. */
   async release(userId: string, id: string): Promise<void> {
     const [{ found, released }] = await this.db.query<

@@ -24,8 +24,9 @@ describe('Fake payment provider (e2e)', () => {
       const chunks: Buffer[] = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
       req.on('end', () => {
-        const signature = req.headers['x-payment-signature'] as string;
-        received.push(provider.readCallback(Buffer.concat(chunks), signature));
+        received.push(
+          provider.readCallback(Buffer.concat(chunks), req.headers),
+        );
         res.end();
       });
     });
@@ -113,7 +114,9 @@ describe('Fake payment provider (e2e)', () => {
   it('rejects a changed message and a wrong signature', () => {
     const body = Buffer.from('{"status":"succeeded"}');
     for (const signature of [undefined, '', 'x', 'a'.repeat(64)]) {
-      expect(provider.readCallback(body, signature)).toBeNull();
+      expect(
+        provider.readCallback(body, { 'x-payment-signature': signature }),
+      ).toBeNull();
     }
   });
 

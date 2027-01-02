@@ -78,6 +78,16 @@ Each trip has its own copy of the stops and times. Changes to a train or a route
 - A hold that is overdue counts as free at once, and the next booking ends it
 - A BullMQ job ends each unpaid hold on time. A clean-up every minute finds holds whose job was lost, so the system does not depend on Redis for this
 
+## Payments
+
+No real money is used. A fake payment company runs inside the API, and you choose on its page how each payment ends.
+
+- The passenger starts a payment with an `Idempotency-Key`. Clicking Pay twice, even in two tabs, returns the same payment
+- The result comes as a signed message. It confirms the booking only if the signature, amount and currency are right and the hold has not ended
+- The booking, its seats and the payment change in one transaction, and a repeated result changes nothing
+- If the hold has ended, the money is returned and there is no ticket
+- If no result arrives, a job asks the provider for it. The same job repeats refunds that did not work
+
 ## Accounts
 
 - An access token works for 15 minutes. Send it as `Authorization: Bearer <token>`
